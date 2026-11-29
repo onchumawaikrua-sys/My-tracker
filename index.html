@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My Life & Goal Tracker - บันทึกสุขภาพและการผ่อนบ้าน</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        health: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        finance: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Mobile Polish */
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: 110px; /* Space for bottom nav */
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 220px;
+        }
+        @media (min-width: 640px) {
+            .chart-container {
+                height: 260px;
+            }
+        }
+        /* Smooth fade transition for tabs */
+        .tab-content {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-100 px-4 py-3.5">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-base font-bold text-slate-800 leading-tight" id="app-title-display">My Goal Tracker</h1>
+                        <button type="button" onclick="openProfileModal()" class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="เปลี่ยนชื่อแอป & เป้าหมาย">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500" id="header-date">สุขภาพ • ผ่อนบ้าน • ออม & รายจ่ายปี</p>
+                </div>
+            </div>
+            <span id="sample-badge" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                โหมดข้อมูลตัวอย่าง
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+        <!-- ==================== TAB 1: DASHBOARD (ภาพรวม) ==================== -->
+        <section id="tab-dashboard" class="tab-content space-y-4">
+
+            <!-- Personal Goal Banner (Editable) -->
+            <div onclick="openProfileModal()" class="cursor-pointer bg-gradient-to-r from-pink-50 via-purple-50 to-indigo-50 border border-pink-100/90 rounded-2xl px-4 py-3 flex items-center justify-between gap-2 active:scale-[0.99] transition">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-lg shrink-0">✨</span>
+                    <p class="text-xs font-medium text-slate-700 truncate" id="goal-motto-display">หุ่นปัง สุขภาพดี ปลดหนี้บ้านไว เงินออมปังทุกปี ✨</p>
+                </div>
+                <span class="text-[11px] font-semibold text-pink-600 shrink-0 bg-white/80 px-2.5 py-1 rounded-full border border-pink-200/70">แก้คำขวัญ</span>
+            </div>
+            
+            <!-- Quick Action Bar (3 Pillars) -->
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="openBodyModal()" class="flex flex-col items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition text-white font-medium text-xs py-2.5 px-2 rounded-2xl shadow-sm shadow-emerald-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>บันทึกน้ำหนัก</span>
+                </button>
+                <button type="button" onclick="openLoanModal()" class="flex flex-col items-center justify-center gap-1 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition text-white font-medium text-xs py-2.5 px-2 rounded-2xl shadow-sm shadow-indigo-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>ค่างวดบ้าน</span>
+                </button>
+                <button type="button" onclick="openWealthModal()" class="flex flex-col items-center justify-center gap-1 bg-amber-600 hover:bg-amber-700 active:scale-[0.98] transition text-white font-medium text-xs py-2.5 px-2 rounded-2xl shadow-sm shadow-amber-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>ออม/รายจ่ายปี</span>
+                </button>
+            </div>
+
+            <!-- Card 1: Health & Body Summary -->
+            <div class="bg-white rounded-3xl p-5 card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <h2 class="font-semibold text-slate-800 text-sm">เป้าหมายสุขภาพ & รูปร่าง</h2>
+                    </div>
+                    <button type="button" onclick="switchTab('body')" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 flex items-center gap-0.5">
+                        ดูกราฟทั้งหมด
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                    <div class="bg-emerald-50/70 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-500 mb-0.5">น้ำหนักล่าสุด</p>
+                        <p class="text-lg font-bold text-slate-800" id="dash-weight">--</p>
+                        <p class="text-[11px] font-medium" id="dash-weight-diff">--</p>
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-500 mb-0.5">% ไขมัน</p>
+                        <p class="text-lg font-bold text-slate-800" id="dash-fat">--</p>
+                        <p class="text-[11px] font-medium" id="dash-fat-diff">--</p>
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-500 mb-0.5">อายุร่างกาย</p>
+                        <p class="text-lg font-bold text-slate-800" id="dash-age">--</p>
+                        <p class="text-[11px] text-slate-400" id="dash-muscle">กล้ามเนื้อ --</p>
+                    </div>
+                </div>
+
+                <!-- Mini Sparkline Chart -->
+                <div>
+                    <p class="text-[11px] text-slate-400 mb-1">แนวโน้มน้ำหนักล่าสุด</p>
+                    <div class="h-28 w-full">
+                        <canvas id="dashWeightSparkline"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Home Loan Summary -->
+            <div class="bg-white rounded-3xl p-5 card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                        <h2 class="font-semibold text-slate-800 text-sm">เป้าหมายปลดหนี้บ้าน</h2>
+                    </div>
+                    <button type="button" onclick="switchTab('loan')" class="text-xs font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-0.5">
+                        ดูรายละเอียด
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+
+                <div class="flex items-baseline justify-between mb-1">
+                    <div>
+                        <p class="text-xs text-slate-500">ยอดเงินต้นคงเหลือ</p>
+                        <p class="text-2xl font-bold text-slate-800 tracking-tight" id="dash-loan-remaining">฿0</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700" id="dash-loan-percent">0%</span>
+                        <p class="text-[11px] text-slate-400 mt-0.5">ผ่อนไปแล้ว</p>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-100 rounded-full h-3 my-3 overflow-hidden">
+                    <div id="dash-loan-progress" class="bg-gradient-to-r from-indigo-500 to-blue-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                    <div>
+                        <p class="text-[11px] text-slate-500">เงินต้นที่ลดลงไปแล้ว</p>
+                        <p class="text-sm font-bold text-emerald-600" id="dash-principal-paid">฿0</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[11px] text-slate-500">ดอกเบี้ยที่ประหยัดได้ (จากการโปะ)</p>
+                        <p class="text-sm font-bold text-indigo-600" id="dash-interest-saved">฿0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Savings, Investment & Annual Expenses Summary -->
+            <div class="bg-white rounded-3xl p-5 card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <h2 class="font-semibold text-slate-800 text-sm">ออมเงิน ลงทุน & รายจ่ายประจำปี (<span id="dash-wealth-year">2026</span>)</h2>
+                    </div>
+                    <button type="button" onclick="switchTab('wealth')" class="text-xs font-medium text-amber-600 hover:text-amber-700 flex items-center gap-0.5">
+                        จัดการบัญชี
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <div class="bg-emerald-50/70 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-500 mb-0.5">เงินออมสะสม</p>
+                        <p class="text-sm sm:text-base font-bold text-emerald-700" id="dash-wealth-savings">฿0</p>
+                    </div>
+                    <div class="bg-sky-50/70 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-500 mb-0.5">เงินลงทุนสะสม</p>
+                        <p class="text-sm sm:text-base font-bold text-sky-700" id="dash-wealth-invest">฿0</p>
+                    </div>
+                    <div class="bg-rose-50/70 rounded-2xl p-3">
+                        <p class="text-[11px] text-slate-500 mb-0.5">รายจ่ายประจำปี</p>
+                        <p class="text-sm sm:text-base font-bold text-rose-700" id="dash-wealth-expense">฿0</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                    <span>ยอดออม + ลงทุนรวมทั้งปี: <strong class="text-slate-800" id="dash-wealth-total-save">฿0</strong></span>
+                    <span id="dash-wealth-planned" class="text-amber-600 font-medium">รอจ่ายตามแผน: ฿0</span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 2: BODY TRACKER (สุขภาพ & สัดส่วน) ==================== -->
+        <section id="tab-body" class="tab-content hidden space-y-4">
+            
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">สุขภาพและสัดส่วน</h2>
+                    <p class="text-xs text-slate-500">ติดตามน้ำหนัก ไขมัน มวลกล้ามเนื้อ และอายุร่างกาย</p>
+                </div>
+                <button type="button" onclick="openBodyModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    เพิ่มบันทึก
+                </button>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white p-3.5 rounded-2xl card-shadow border border-slate-100">
+                    <p class="text-xs text-slate-500">น้ำหนักปัจจุบัน</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-xl font-bold text-slate-800" id="body-kpi-weight">--</span>
+                        <span class="text-xs font-medium" id="body-kpi-weight-diff">--</span>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl card-shadow border border-slate-100">
+                    <p class="text-xs text-slate-500">% ไขมัน (Body Fat)</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-xl font-bold text-slate-800" id="body-kpi-fat">--</span>
+                        <span class="text-xs font-medium" id="body-kpi-fat-diff">--</span>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl card-shadow border border-slate-100">
+                    <p class="text-xs text-slate-500">มวลกล้ามเนื้อ</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-xl font-bold text-slate-800" id="body-kpi-muscle">--</span>
+                        <span class="text-xs font-medium" id="body-kpi-muscle-diff">--</span>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl card-shadow border border-slate-100">
+                    <p class="text-xs text-slate-500">อายุร่างกาย / ไขมันช่องท้อง</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-xl font-bold text-slate-800" id="body-kpi-age">--</span>
+                        <span class="text-xs text-slate-500" id="body-kpi-visceral">VF: --</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart 1: Weight & Moving Average -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-semibold text-slate-800">1. แนวโน้มน้ำหนัก & เส้นค่าเฉลี่ย</h3>
+                    <span class="text-[11px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">kg</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3">เส้นประแสดงค่าเฉลี่ยเคลื่อนที่ ช่วยลดความกังวลจากน้ำหนักที่สวิงรายวัน</p>
+                <div class="chart-container">
+                    <canvas id="bodyWeightChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: % Body Fat vs Muscle Mass -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-semibold text-slate-800">2. % ไขมัน เทียบกับ มวลกล้ามเนื้อ</h3>
+                    <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">คุณภาพการลด</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3">เป้าหมายที่ดีคือ % ไขมันลดลง ในขณะที่มวลกล้ามเนื้อคงที่หรือเพิ่มขึ้น</p>
+                <div class="chart-container">
+                    <canvas id="bodyFatMuscleChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 3: Waist & Metabolic Age -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-semibold text-slate-800">3. รอบเอว (cm) และ อายุร่างกาย (ปี)</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="bodyWaistAgeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Body History List -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <h3 class="text-sm font-semibold text-slate-800 mb-3">ประวัติการบันทึกทั้งหมด</h3>
+                <div id="body-history-list" class="space-y-2.5">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 3: HOME LOAN TRACKER (ผ่อนบ้าน) ==================== -->
+        <section id="tab-loan" class="tab-content hidden space-y-4">
+            
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">ติดตามการผ่อนบ้าน</h2>
+                    <p class="text-xs text-slate-500">ดูแนวโน้มดอกเบี้ยที่ลดลงและพลังของการโปะเพิ่ม</p>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="openLoanSetupModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium p-2.5 rounded-xl" title="ตั้งค่าวงเงินกู้">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    </button>
+                    <button type="button" onclick="openLoanModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        บันทึกงวด
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loan Overview Banner -->
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-700 text-white p-5 rounded-3xl shadow-md">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <p class="text-indigo-100 text-xs">ยอดหนี้คงเหลือปัจจุบัน</p>
+                        <p class="text-2xl font-bold mt-0.5" id="loan-kpi-remaining">฿0</p>
+                    </div>
+                    <button type="button" onclick="openLoanSetupModal()" class="text-[11px] bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg backdrop-blur-sm">
+                        ดอกเบี้ย <span id="loan-kpi-rate">0%</span>/ปี
+                    </button>
+                </div>
+                
+                <div class="w-full bg-indigo-950/40 rounded-full h-2.5 mb-2">
+                    <div id="loan-kpi-progress" class="bg-emerald-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-indigo-100">
+                    <span>วงเงินกู้เริ่มต้น: <strong id="loan-kpi-initial">฿0</strong></span>
+                    <span id="loan-kpi-percent-text">0%</span>
+                </div>
+            </div>
+
+            <!-- 3 Mini Metrics -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white p-3 rounded-2xl card-shadow border border-slate-100">
+                    <p class="text-[11px] text-slate-500">ตัดเงินต้นรวม</p>
+                    <p class="text-sm font-bold text-emerald-600 mt-0.5" id="loan-kpi-total-principal">฿0</p>
+                </div>
+                <div class="bg-white p-3 rounded-2xl card-shadow border border-slate-100">
+                    <p class="text-[11px] text-slate-500">ดอกเบี้ยสะสม</p>
+                    <p class="text-sm font-bold text-amber-600 mt-0.5" id="loan-kpi-total-interest">฿0</p>
+                </div>
+                <div class="bg-white p-3 rounded-2xl card-shadow border border-slate-100">
+                    <p class="text-[11px] text-slate-500">ประหยัดดอกเบี้ย</p>
+                    <p class="text-sm font-bold text-indigo-600 mt-0.5" id="loan-kpi-saved">฿0</p>
+                </div>
+            </div>
+
+            <!-- Chart 1: Principal vs Interest Stacked Bar -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-sm font-semibold text-slate-800">1. สัดส่วน เงินต้น vs ดอกเบี้ย รายเดือน</h3>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3">สังเกตแท่งสีเขียว (เงินต้น) ที่สูงขึ้น และแท่งสีส้ม (ดอกเบี้ย) ที่ค่อยๆ ลดลง</p>
+                <div class="chart-container">
+                    <canvas id="loanBreakdownChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Burndown Chart (Actual vs Standard) -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-sm font-semibold text-slate-800">2. แนวโน้มยอดหนี้คงเหลือ (Burndown)</h3>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3">เปรียบเทียบยอดหนี้จริง (เส้นทึบ) กับแผนผ่อนปกติแบบไม่โปะ (เส้นประ)</p>
+                <div class="chart-container">
+                    <canvas id="loanBurndownChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Loan Payment History -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <h3 class="text-sm font-semibold text-slate-800 mb-3">ประวัติการชำระค่างวด</h3>
+                <div id="loan-history-list" class="space-y-2.5">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 4: WEALTH & ANNUAL EXPENSES (ออม & รายจ่ายประจำปี) ==================== -->
+        <section id="tab-wealth" class="tab-content hidden space-y-4">
+            
+            <!-- Header & Year Selector -->
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">ออม ลงทุน & รายจ่ายปี</h2>
+                    <p class="text-xs text-slate-500">แยกบัญชีออมเงิน ลงทุน และงบรายจ่ายก้อนใหญ่ประจำปี</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="wealth-year-select" onchange="changeWealthYear(this.value)" class="bg-white border border-slate-200 text-slate-800 text-xs font-bold px-3 py-2.5 rounded-xl shadow-xs focus:outline-none focus:border-amber-500">
+                        <!-- Populated dynamically -->
+                    </select>
+                    <button type="button" onclick="openWealthModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        เพิ่มรายการ
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3 Main Account Summary Cards -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-3.5 rounded-2xl shadow-sm">
+                    <p class="text-[11px] text-emerald-100">บัญชีเงินออม</p>
+                    <p class="text-base sm:text-lg font-bold mt-0.5" id="wealth-kpi-savings">฿0</p>
+                    <p class="text-[10px] text-emerald-100 mt-1" id="wealth-kpi-savings-count">0 รายการ</p>
+                </div>
+                <div class="bg-gradient-to-br from-sky-500 to-blue-600 text-white p-3.5 rounded-2xl shadow-sm">
+                    <p class="text-[11px] text-sky-100">บัญชีเงินลงทุน</p>
+                    <p class="text-base sm:text-lg font-bold mt-0.5" id="wealth-kpi-invest">฿0</p>
+                    <p class="text-[10px] text-sky-100 mt-1" id="wealth-kpi-invest-count">0 รายการ</p>
+                </div>
+                <div class="bg-gradient-to-br from-rose-500 to-pink-600 text-white p-3.5 rounded-2xl shadow-sm">
+                    <p class="text-[11px] text-rose-100">รายจ่ายประจำปี</p>
+                    <p class="text-base sm:text-lg font-bold mt-0.5" id="wealth-kpi-expense">฿0</p>
+                    <p class="text-[10px] text-rose-100 mt-1" id="wealth-kpi-expense-planned">รอจ่าย ฿0</p>
+                </div>
+            </div>
+
+            <!-- Ratio Banner -->
+            <div class="bg-white p-4 rounded-2xl card-shadow border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-500">ยอดออม + ลงทุนสะสมทั้งปี</p>
+                    <p class="text-lg font-bold text-slate-800" id="wealth-kpi-combined">฿0</p>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200" id="wealth-kpi-ratio">
+                        สัดส่วนออม/ลงทุน 0%
+                    </span>
+                    <p class="text-[10px] text-slate-400 mt-1">เทียบกับยอดเงินหมุนเวียนทั้งปี</p>
+                </div>
+            </div>
+
+            <!-- Chart 1: Monthly Comparison Bar Chart -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-sm font-semibold text-slate-800">1. ภาพรวมรายเดือน (ม.ค. - ธ.ค.)</h3>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3">เปรียบเทียบยอดออม ลงทุน และเดือนที่มีค่าใช้จ่ายประจำปีก้อนใหญ่</p>
+                <div class="chart-container">
+                    <canvas id="wealthMonthlyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Annual Allocation Donut & Breakdown -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100">
+                <h3 class="text-sm font-semibold text-slate-800 mb-1">2. สัดส่วนการเงินตลอดทั้งปี</h3>
+                <p class="text-[11px] text-slate-400 mb-3">แสดงสัดส่วนระหว่าง เงินออม เงินลงทุน และค่าใช้จ่ายประจำปีที่จ่ายจริง</p>
+                <div class="h-52 w-full">
+                    <canvas id="wealthDonutChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Account Sub-Tabs & Transaction History -->
+            <div class="bg-white p-4 rounded-3xl card-shadow border border-slate-100 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-slate-800">รายการแยกตามบัญชี</h3>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    <button type="button" onclick="setWealthFilter('ALL')" id="w-filter-ALL" class="w-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-white whitespace-nowrap">ทั้งหมด</button>
+                    <button type="button" onclick="setWealthFilter('SAVINGS')" id="w-filter-SAVINGS" class="w-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">บัญชีเงินออม</button>
+                    <button type="button" onclick="setWealthFilter('INVESTMENT')" id="w-filter-INVESTMENT" class="w-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">บัญชีเงินลงทุน</button>
+                    <button type="button" onclick="setWealthFilter('EXPENSE')" id="w-filter-EXPENSE" class="w-filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">ค่าใช้จ่ายประจำปี</button>
+                </div>
+
+                <div id="wealth-history-list" class="space-y-2.5">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 5: DATA & SETTINGS (ข้อมูล/สำรอง) ==================== -->
+        <section id="tab-data" class="tab-content hidden space-y-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800">จัดการข้อมูลและสำรองไฟล์</h2>
+                <p class="text-xs text-slate-500">ข้อมูลทั้งหมดถูกบันทึกในเครื่องของคุณอย่างปลอดภัย</p>
+            </div>
+
+            <!-- Sample Data Control -->
+            <div class="bg-white p-5 rounded-3xl card-shadow border border-slate-100 space-y-3">
+                <div class="flex items-start gap-3">
+                    <div class="p-2.5 rounded-xl bg-amber-50 text-amber-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">เริ่มต้นใช้งานจริง</h3>
+                        <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">หากคุณดูตัวอย่างกราฟเรียบร้อยแล้ว สามารถกดปุ่มด้านล่างเพื่อล้างข้อมูลตัวอย่างและเริ่มบันทึกข้อมูลจริงของคุณเอง</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="clearAllDataPrompt()" class="w-full py-2.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium text-xs rounded-xl border border-rose-200 transition">
+                        ล้างข้อมูลทั้งหมด (เริ่มใหม่)
+                    </button>
+                    <button type="button" onclick="restoreSampleData()" class="w-full py-2.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-xl border border-slate-200 transition">
+                        โหลดข้อมูลตัวอย่างอีกครั้ง
+                    </button>
+                </div>
+            </div>
+
+            <!-- Backup & Restore -->
+            <div class="bg-white p-5 rounded-3xl card-shadow border border-slate-100 space-y-4">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-800">สำรองข้อมูล (Backup & Export)</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">แนะนำให้ดาวน์โหลดไฟล์เก็บไว้เป็นระยะ เผื่อเปลี่ยนมือถือหรือล้างประวัติเบราว์เซอร์</p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <button type="button" onclick="exportJSON()" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-indigo-50/70 hover:bg-indigo-100/70 text-indigo-900 border border-indigo-100 transition">
+                        <div class="flex items-center gap-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <div class="text-left">
+                                <p class="text-xs font-semibold">ส่งออกไฟล์สำรอง (.JSON)</p>
+                                <p class="text-[11px] text-indigo-600/80">ใช้สำหรับกู้คืนข้อมูลกลับเข้าแอปได้ 100%</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-indigo-600">ดาวน์โหลด</span>
+                    </button>
+
+                    <button type="button" onclick="exportCSV()" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/70 text-emerald-900 border border-emerald-100 transition">
+                        <div class="flex items-center gap-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                            <div class="text-left">
+                                <p class="text-xs font-semibold">ส่งออกตาราง Excel (.CSV)</p>
+                                <p class="text-[11px] text-emerald-600/80">เปิดดูใน Excel หรือ Google Sheets ได้ทันที</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-600">ดาวน์โหลด</span>
+                    </button>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100">
+                    <label class="block text-xs font-semibold text-slate-700 mb-2">นำเข้าไฟล์สำรอง (.JSON)</label>
+                    <input type="file" id="import-file" accept=".json" onchange="importJSON(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"/>
+                </div>
+            </div>
+
+            <!-- Add to Home Screen Tip -->
+            <div class="bg-slate-800 text-white p-5 rounded-3xl space-y-2">
+                <div class="flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                    <h4 class="text-xs font-semibold">เคล็ดลับ: ใช้งานเหมือนแอปบนมือถือ</h4>
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                    เปิดหน้านี้ใน Safari (iPhone/iPad) หรือ Chrome (Android) แล้วกดปุ่ม <strong>แชร์ (Share)</strong> หรือเมนูจุด 3 จุด เลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong> เพื่อเรียกใช้งานได้ทันทีเหมือนแอปทั่วไปครับ
+                </p>
+            </div>
+
+            <!-- Customize Name & Goal Card -->
+            <div class="bg-white p-5 rounded-3xl card-shadow border border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-800">ตั้งชื่อแอป & ข้อความเป้าหมาย</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">ปรับชื่อหัวแอปหรือคำขวัญให้น่ารักเข้ากับตัวคุณ</p>
+                </div>
+                <button type="button" onclick="openProfileModal()" class="px-3.5 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-semibold border border-pink-200 transition shrink-0">
+                    แก้ไขชื่อ
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR (5 TABS) ==================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.06)]">
+        <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
+            <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                <span class="text-[10px]">ภาพรวม</span>
+            </button>
+            <button type="button" onclick="switchTab('body')" id="nav-body" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <span class="text-[10px]">สุขภาพ</span>
+            </button>
+            <button type="button" onclick="switchTab('loan')" id="nav-loan" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                <span class="text-[10px]">ผ่อนบ้าน</span>
+            </button>
+            <button type="button" onclick="switchTab('wealth')" id="nav-wealth" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2h0V5z"></path><path d="M2 9v1c0 1.1.9 2 2 2h1"></path><path d="M16 11h0"></path></svg>
+                <span class="text-[10px]">ออม/รายจ่าย</span>
+            </button>
+            <button type="button" onclick="switchTab('data')" id="nav-data" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+                <span class="text-[10px]">ข้อมูล</span>
+            </button>
+        </div>
+    </nav>
+    <!-- ==================== MODAL 1: ADD/EDIT BODY ENTRY ==================== -->
+    <div id="modal-body" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-800" id="modal-body-title">บันทึกข้อมูลร่างกาย</h3>
+                <button type="button" onclick="closeModal('modal-body')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <form id="form-body" onsubmit="saveBodyEntry(event)" class="space-y-3.5 mt-4">
+                <input type="hidden" id="b-edit-id" value="">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่บันทึก</label>
+                    <input type="date" id="b-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">น้ำหนัก (kg) *</label>
+                        <input type="number" step="0.1" id="b-weight" required placeholder="เช่น 62.5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">% ไขมัน (Body Fat) *</label>
+                        <input type="number" step="0.1" id="b-fat" required placeholder="เช่น 26.5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">มวลกล้ามเนื้อ (kg)</label>
+                        <input type="number" step="0.1" id="b-muscle" placeholder="เช่น 42.0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">อายุร่างกาย (ปี)</label>
+                        <input type="number" id="b-age" placeholder="เช่น 34" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">ไขมันช่องท้อง (ระดับ)</label>
+                        <input type="number" step="0.5" id="b-visceral" placeholder="เช่น 6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">รอบเอว (cm)</label>
+                        <input type="number" step="0.5" id="b-waist" placeholder="เช่น 76" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">ป้ายกำกับเหตุการณ์ (เลือกได้)</label>
+                    <div class="flex flex-wrap gap-1.5" id="tag-selector">
+                        <button type="button" onclick="selectTag(this, 'ปกติ')" class="tag-pill active px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-600 text-white">ปกติ</button>
+                        <button type="button" onclick="selectTag(this, 'ออกกำลังกาย')" class="tag-pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">ออกกำลังกาย</button>
+                        <button type="button" onclick="selectTag(this, 'มื้อพิเศษ/บุฟเฟต์')" class="tag-pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">มื้อพิเศษ/บุฟเฟต์</button>
+                        <button type="button" onclick="selectTag(this, 'ประจำเดือนมา')" class="tag-pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">ประจำเดือนมา</button>
+                    </div>
+                    <input type="hidden" id="b-tag" value="ปกติ">
+                </div>
+                <button type="submit" id="btn-body-submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-2xl text-sm shadow-md mt-2">
+                    บันทึกข้อมูลสุขภาพ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: ADD/EDIT LOAN PAYMENT ==================== -->
+    <div id="modal-loan" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-800" id="modal-loan-title">บันทึกการจ่ายค่างวดบ้าน</h3>
+                <button type="button" onclick="closeModal('modal-loan')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <form id="form-loan" onsubmit="saveLoanEntry(event)" class="space-y-3.5 mt-4">
+                <input type="hidden" id="l-edit-id" value="">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ชำระเงิน</label>
+                    <input type="date" id="l-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">ค่างวดปกติ (บาท) *</label>
+                        <input type="number" step="0.01" id="l-regular" required oninput="autoCalculateLoanSplit()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-indigo-600 mb-1">ยอดโปะเพิ่ม (บาท)</label>
+                        <input type="number" step="0.01" id="l-extra" value="0" oninput="autoCalculateLoanSplit()" class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-slate-600">รายละเอียดตามใบเสร็จธนาคาร</span>
+                        <span class="text-[10px] text-indigo-600">คำนวณเบื้องต้นให้ (แก้ไขได้)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-emerald-700 font-medium mb-1">ตัดเงินต้น (บาท) *</label>
+                            <input type="number" step="0.01" id="l-principal" required class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm font-semibold text-emerald-700">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-amber-700 font-medium mb-1">จ่ายดอกเบี้ย (บาท) *</label>
+                            <input type="number" step="0.01" id="l-interest" required class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm font-semibold text-amber-700">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-loan-submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-2xl text-sm shadow-md mt-2">
+                    บันทึกงวดผ่อนบ้าน
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: LOAN SETUP ==================== -->
+    <div id="modal-loan-setup" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-800">ตั้งค่าข้อมูลสินเชื่อบ้าน</h3>
+                <button type="button" onclick="closeModal('modal-loan-setup')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <form onsubmit="saveLoanSetup(event)" class="space-y-3.5 mt-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ยอดเงินกู้เริ่มต้น (บาท)</label>
+                    <input type="number" id="setup-initial" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">อัตราดอกเบี้ยปัจจุบัน (%)</label>
+                        <input type="number" step="0.01" id="setup-rate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">ค่างวดปกติต่อเดือน (บาท)</label>
+                        <input type="number" id="setup-installment" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-2xl text-sm mt-2">
+                    บันทึกการตั้งค่า
+                </button>
+            </form>
+        </div>
+    </div>
+    <!-- ==================== MODAL 4: ADD/EDIT WEALTH / ANNUAL EXPENSE ENTRY ==================== -->
+    <div id="modal-wealth" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-800" id="modal-wealth-title">บันทึกรายการออม / ลงทุน / รายจ่ายปี</h3>
+                <button type="button" onclick="closeModal('modal-wealth')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <form id="form-wealth" onsubmit="saveWealthEntry(event)" class="space-y-3.5 mt-4">
+                <input type="hidden" id="w-edit-id" value="">
+                <!-- Account Category Selector -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">เลือกบัญชี *</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="selectWealthType('SAVINGS')" id="wtype-SAVINGS" class="wtype-btn py-2.5 px-2 rounded-xl text-xs font-semibold border-2 border-emerald-500 bg-emerald-50 text-emerald-800 transition">
+                            บัญชีเงินออม
+                        </button>
+                        <button type="button" onclick="selectWealthType('INVESTMENT')" id="wtype-INVESTMENT" class="wtype-btn py-2.5 px-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 transition">
+                            บัญชีเงินลงทุน
+                        </button>
+                        <button type="button" onclick="selectWealthType('EXPENSE')" id="wtype-EXPENSE" class="wtype-btn py-2.5 px-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 transition">
+                            รายจ่ายประจำปี
+                        </button>
+                    </div>
+                    <input type="hidden" id="w-type" value="SAVINGS">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ทำรายการ *</label>
+                        <input type="date" id="w-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท) *</label>
+                        <input type="number" step="0.01" id="w-amount" required placeholder="เช่น 10000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อรายการ / ชื่อบัญชี *</label>
+                    <input type="text" id="w-title" required placeholder="เช่น เงินสำรองฉุกเฉิน, ประกันรถยนต์" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-amber-500">
+                    <div id="w-suggestions" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+
+                <div id="w-status-group" class="hidden">
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">สถานะรายการ</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="selectWealthStatus('PAID')" id="wstatus-PAID" class="wstatus-btn py-2 px-3 rounded-xl text-xs font-semibold bg-rose-600 text-white">
+                            จ่ายเงินแล้ว (Paid)
+                        </button>
+                        <button type="button" onclick="selectWealthStatus('PLANNED')" id="wstatus-PLANNED" class="wstatus-btn py-2 px-3 rounded-xl text-xs font-medium bg-slate-100 text-slate-600">
+                            ตั้งงบไว้ / รอจ่าย
+                        </button>
+                    </div>
+                    <input type="hidden" id="w-status" value="PAID">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">บันทึกเพิ่มเติม (ถ้ามี)</label>
+                    <input type="text" id="w-note" placeholder="รายละเอียดสั้นๆ เช่น ตัดบัตรเครดิต, กองทุน RMF" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-amber-500">
+                </div>
+
+                <button type="submit" id="btn-wealth-submit" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-2xl text-sm shadow-md mt-2">
+                    บันทึกรายการ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: RENAME APP & MOTTO ==================== -->
+    <div id="modal-profile" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-800">✨ ตั้งชื่อแอป & เป้าหมายฟรุ้งฟริ้ง</h3>
+                <button type="button" onclick="closeModal('modal-profile')" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <form onsubmit="saveProfileSettings(event)" class="space-y-3.5 mt-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อแอปด้านบน</label>
+                    <input type="text" id="p-app-name" required maxlength="40" placeholder="เช่น My Glow & Wealth Diary" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-pink-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">คำขวัญ / เป้าหมายประจำตัว</label>
+                    <input type="text" id="p-goal-motto" required maxlength="100" placeholder="เช่น หุ่นเป๊ะ สุขภาพปัง บ้านหมดไว เงินเต็มบัญชี ✨" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-pink-500">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="setMottoPreset('หุ่นปัง สุขภาพดี ปลดหนี้บ้านไว เงินออมปังทุกปี ✨')" class="text-[11px] px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-100">
+                            ✨ สายปังปลดหนี้
+                        </button>
+                        <button type="button" onclick="setMottoPreset('รักตัวเองทุกวัน หุ่นสวยสดใส มั่งคั่งมั่นคง 🌸💖')" class="text-[11px] px-2.5 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-100">
+                            🌸 สายรักตัวเอง
+                        </button>
+                        <button type="button" onclick="setMottoPreset('ค่อยๆ ทำ ค่อยๆ สะสม เป้าหมายสำเร็จแน่นอน 🌈🥂')" class="text-[11px] px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100">
+                            🌈 สายชิลแต่ชัวร์
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-semibold rounded-2xl text-sm shadow-md mt-2">
+                    บันทึกชื่อ & เป้าหมาย
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CUSTOM CONFIRMATION & TOAST ==================== -->
+    <div id="confirm-dialog" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-xl text-center space-y-4">
+            <h4 class="text-base font-bold text-slate-800" id="confirm-title">ยืนยันการทำรายการ</h4>
+            <p class="text-xs text-slate-500 leading-relaxed" id="confirm-msg">คุณต้องการดำเนินการนี้ใช่หรือไม่?</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeConfirm()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">ยกเลิก</button>
+                <button type="button" id="confirm-yes-btn" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-opacity">
+        บันทึกเรียบร้อยแล้ว
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // Storage Keys
+        const STORAGE_KEY = 'my_life_goal_tracker_v1';
+
+        // Default Sample Data
+        const DEFAULT_DATA = {
+            isSample: true,
+            profile: {
+                appName: 'My Goal Tracker',
+                goalMotto: 'หุ่นปัง สุขภาพดี ปลดหนี้บ้านไว เงินออมปังทุกปี ✨'
+            },
+            bodyEntries: [
+                { id: 1, date: '2026-10-04', weight: 65.8, fat: 29.2, muscle: 43.2, age: 37, visceral: 7.5, waist: 81.0, tag: 'ปกติ' },
+                { id: 2, date: '2026-10-11', weight: 65.2, fat: 28.8, muscle: 43.3, age: 36, visceral: 7.5, waist: 80.5, tag: 'ออกกำลังกาย' },
+                { id: 3, date: '2026-10-18', weight: 65.5, fat: 28.9, muscle: 43.3, age: 36, visceral: 7.5, waist: 80.5, tag: 'มื้อพิเศษ/บุฟเฟต์' },
+                { id: 4, date: '2026-10-25', weight: 64.6, fat: 28.1, muscle: 43.5, age: 35, visceral: 7.0, waist: 79.5, tag: 'ออกกำลังกาย' },
+                { id: 5, date: '2026-11-01', weight: 64.1, fat: 27.6, muscle: 43.6, age: 35, visceral: 7.0, waist: 79.0, tag: 'ปกติ' },
+                { id: 6, date: '2026-11-15', weight: 63.4, fat: 26.9, muscle: 43.8, age: 34, visceral: 6.5, waist: 78.0, tag: 'ออกกำลังกาย' },
+                { id: 7, date: '2026-11-28', weight: 62.8, fat: 26.3, muscle: 44.0, age: 33, visceral: 6.0, waist: 77.0, tag: 'ปกติ' }
+            ],
+            loanConfig: {
+                initialPrincipal: 3500000,
+                interestRate: 3.25,
+                regularInstallment: 18500
+            },
+            loanPayments: [
+                { id: 101, date: '2026-06-30', regular: 18500, extra: 0, principal: 9021, interest: 9479 },
+                { id: 102, date: '2026-07-31', regular: 18500, extra: 5000, principal: 14045, interest: 9455 },
+                { id: 103, date: '2026-08-31', regular: 18500, extra: 5000, principal: 14083, interest: 9417 },
+                { id: 104, date: '2026-09-30', regular: 18500, extra: 10000, principal: 19121, interest: 9379 },
+                { id: 105, date: '2026-10-31', regular: 18500, extra: 5000, principal: 14173, interest: 9327 },
+                { id: 106, date: '2026-11-28', regular: 18500, extra: 10000, principal: 19211, interest: 9289 }
+            ],
+            wealthEntries: [
+                { id: 201, date: '2026-01-28', type: 'SAVINGS', title: 'เงินออมฉุกเฉิน (K-eSavings)', amount: 12000, status: 'PAID', note: 'ออมประจำเดือน ม.ค.' },
+                { id: 202, date: '2026-02-15', type: 'EXPENSE', title: 'ค่าส่วนกลางหมู่บ้าน (รายปี)', amount: 18000, status: 'PAID', note: 'จ่ายล่วงหน้า 1 ปี' },
+                { id: 203, date: '2026-03-25', type: 'INVESTMENT', title: 'กองทุนรวมดัชนี S&P500', amount: 15000, status: 'PAID', note: 'DCA รายไตรมาส' },
+                { id: 204, date: '2026-04-10', type: 'EXPENSE', title: 'ประกันรถยนต์ชั้น 1 + พ.ร.บ.', amount: 16500, status: 'PAID', note: 'ต่ออายุประจำปี' },
+                { id: 205, date: '2026-05-28', type: 'SAVINGS', title: 'บัญชีเงินฝากประจำ 24 เดือน', amount: 15000, status: 'PAID', note: 'ฝากรายเดือน' },
+                { id: 206, date: '2026-07-20', type: 'INVESTMENT', title: 'ทองคำแท่งออนไลน์ (ออมทอง)', amount: 10000, status: 'PAID', note: 'สะสมระยะยาว' },
+                { id: 207, date: '2026-08-28', type: 'SAVINGS', title: 'เงินออมฉุกเฉิน (K-eSavings)', amount: 12000, status: 'PAID', note: '' },
+                { id: 208, date: '2026-09-18', type: 'EXPENSE', title: 'ประกันสุขภาพเหมาจ่าย', amount: 24000, status: 'PAID', note: 'รายปี' },
+                { id: 209, date: '2026-10-28', type: 'INVESTMENT', title: 'กองทุนลดหย่อนภาษี (ThaiESG)', amount: 20000, status: 'PAID', note: 'วางแผนภาษีปลายปี' },
+                { id: 210, date: '2026-11-28', type: 'SAVINGS', title: 'เงินออมฉุกเฉิน (K-eSavings)', amount: 15000, status: 'PAID', note: '' },
+                { id: 211, date: '2026-12-20', type: 'EXPENSE', title: 'ทริปท่องเที่ยวส่งท้ายปี', amount: 15000, status: 'PLANNED', note: 'กันงบไว้แล้ว' }
+            ]
+        };
+
+        let appData = null;
+        let charts = {};
+        let selectedWealthYear = new Date().getFullYear().toString();
+        let currentWealthFilter = 'ALL';
+
+        // Initialize App
+        function initApp() {
+            loadData();
+            setHeaderDate();
+            renderAll();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appData = JSON.parse(raw);
+                    if (!appData.profile) {
+                        appData.profile = { ...DEFAULT_DATA.profile };
+                    }
+                    if (!appData.wealthEntries) {
+                        appData.wealthEntries = JSON.parse(JSON.stringify(DEFAULT_DATA.wealthEntries));
+                        saveData();
+                    }
+                } else {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    saveData();
+                }
+            } catch (e) {
+                console.error("Failed to load data:", e);
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                showToast("ไม่สามารถบันทึกข้อมูลลงเครื่องได้");
+            }
+        }
+
+        function setHeaderDate() {
+            const now = new Date();
+            const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+            document.getElementById('header-date').textContent = now.toLocaleDateString('th-TH', options);
+        }
+
+        // Tab Navigation
+        function switchTab(tabName) {
+            ['dashboard', 'body', 'loan', 'wealth', 'data'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                navBtn.classList.remove('text-indigo-600', 'text-emerald-600', 'text-amber-600', 'font-semibold');
+                navBtn.classList.add('text-slate-400');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-400');
+            
+            let colorClass = 'text-indigo-600';
+            if (tabName === 'body') colorClass = 'text-emerald-600';
+            if (tabName === 'wealth') colorClass = 'text-amber-600';
+            activeBtn.classList.add(colorClass, 'font-semibold');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+        }
+
+        // Render Everything
+        function renderAll() {
+            const badge = document.getElementById('sample-badge');
+            if (appData.isSample) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            const profile = appData.profile || DEFAULT_DATA.profile;
+            document.getElementById('app-title-display').textContent = profile.appName || 'My Goal Tracker';
+            document.title = `${profile.appName || 'My Goal Tracker'} - บันทึกสุขภาพและการผ่อนบ้าน`;
+            document.getElementById('goal-motto-display').textContent = profile.goalMotto || DEFAULT_DATA.profile.goalMotto;
+
+            renderBodySection();
+            renderLoanSection();
+            renderWealthSection();
+            renderDashboard();
+        }
+
+        // ==================== PROFILE / RENAME LOGIC ====================
+        function openProfileModal() {
+            const profile = appData.profile || DEFAULT_DATA.profile;
+            document.getElementById('p-app-name').value = profile.appName || 'My Goal Tracker';
+            document.getElementById('p-goal-motto').value = profile.goalMotto || DEFAULT_DATA.profile.goalMotto;
+            document.getElementById('modal-profile').classList.remove('hidden');
+        }
+
+        function setMottoPreset(text) {
+            document.getElementById('p-goal-motto').value = text;
+        }
+
+        function saveProfileSettings(e) {
+            e.preventDefault();
+            const appName = document.getElementById('p-app-name').value.trim() || 'My Goal Tracker';
+            const goalMotto = document.getElementById('p-goal-motto').value.trim() || DEFAULT_DATA.profile.goalMotto;
+            appData.profile = { appName, goalMotto };
+            saveData();
+            closeModal('modal-profile');
+            renderAll();
+            showToast("อัปเดตชื่อและเป้าหมายเรียบร้อยแล้ว ✨");
+        }
+
+        // ==================== BODY TRACKER LOGIC ====================
+        function renderBodySection() {
+            const entries = [...appData.bodyEntries].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const listEl = document.getElementById('body-history-list');
+
+            if (entries.length === 0) {
+                ['body-kpi-weight', 'body-kpi-fat', 'body-kpi-muscle', 'body-kpi-age'].forEach(id => {
+                    document.getElementById(id).textContent = '--';
+                });
+                ['body-kpi-weight-diff', 'body-kpi-fat-diff', 'body-kpi-muscle-diff'].forEach(id => {
+                    document.getElementById(id).textContent = '';
+                });
+                document.getElementById('body-kpi-visceral').textContent = 'VF: --';
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ยังไม่มีข้อมูล กด "+ เพิ่มบันทึก" เพื่อเริ่มต้น</p>`;
+                destroyChart('bodyWeightChart');
+                destroyChart('bodyFatMuscleChart');
+                destroyChart('bodyWaistAgeChart');
+                return;
+            }
+
+            const first = entries[0];
+            const latest = entries[entries.length - 1];
+
+            document.getElementById('body-kpi-weight').textContent = `${latest.weight.toFixed(1)} kg`;
+            const wDiff = latest.weight - first.weight;
+            const wDiffEl = document.getElementById('body-kpi-weight-diff');
+            wDiffEl.textContent = `${wDiff > 0 ? '+' : ''}${wDiff.toFixed(1)} kg`;
+            wDiffEl.className = `text-xs font-semibold ${wDiff <= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
+
+            document.getElementById('body-kpi-fat').textContent = `${latest.fat.toFixed(1)}%`;
+            const fDiff = latest.fat - first.fat;
+            const fDiffEl = document.getElementById('body-kpi-fat-diff');
+            fDiffEl.textContent = `${fDiff > 0 ? '+' : ''}${fDiff.toFixed(1)}%`;
+            fDiffEl.className = `text-xs font-semibold ${fDiff <= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
+
+            document.getElementById('body-kpi-muscle').textContent = latest.muscle ? `${latest.muscle.toFixed(1)} kg` : '--';
+            if (latest.muscle && first.muscle) {
+                const mDiff = latest.muscle - first.muscle;
+                const mDiffEl = document.getElementById('body-kpi-muscle-diff');
+                mDiffEl.textContent = `${mDiff >= 0 ? '+' : ''}${mDiff.toFixed(1)} kg`;
+                mDiffEl.className = `text-xs font-semibold ${mDiff >= 0 ? 'text-emerald-600' : 'text-amber-600'}`;
+            }
+
+            document.getElementById('body-kpi-age').textContent = latest.age ? `${latest.age} ปี` : '--';
+            document.getElementById('body-kpi-visceral').textContent = latest.visceral ? `ไขมันช่องท้อง: ${latest.visceral}` : '';
+
+            const reversed = [...entries].reverse();
+            listEl.innerHTML = reversed.map(item => `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div class="space-y-1 pr-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-slate-700">${formatThaiDate(item.date)}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">${item.tag || 'ปกติ'}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-600">
+                            <span>นน. <strong>${item.weight}</strong> kg</span>
+                            <span>ไขมัน <strong>${item.fat}%</strong></span>
+                            ${item.muscle ? `<span>กล้ามเนื้อ <strong>${item.muscle}</strong> kg</span>` : ''}
+                            ${item.age ? `<span>อายุร่างกาย <strong>${item.age}</strong> ปี</span>` : ''}
+                            ${item.waist ? `<span>เอว <strong>${item.waist}</strong> cm</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="openEditBodyModal(${item.id})" class="p-2 text-slate-400 hover:text-emerald-600 transition" title="แก้ไขรายการ">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                        <button type="button" onclick="deleteBodyEntry(${item.id})" class="p-2 text-slate-400 hover:text-rose-500 transition" title="ลบรายการ">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            renderBodyCharts(entries);
+        }
+
+        function renderBodyCharts(entries) {
+            const labels = entries.map(e => formatShortDate(e.date));
+            const weights = entries.map(e => e.weight);
+            
+            const movingAvg = weights.map((_, idx, arr) => {
+                const start = Math.max(0, idx - 2);
+                const subset = arr.slice(start, idx + 1);
+                const sum = subset.reduce((a, b) => a + b, 0);
+                return +(sum / subset.length).toFixed(2);
+            });
+
+            destroyChart('bodyWeightChart');
+            const ctx1 = document.getElementById('bodyWeightChart').getContext('2d');
+            charts['bodyWeightChart'] = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'น้ำหนักจริง (kg)',
+                            data: weights,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#10b981',
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'เส้นค่าเฉลี่ยแนวโน้ม',
+                            data: movingAvg,
+                            borderColor: '#047857',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: getCommonChartOptions('kg')
+            });
+
+            destroyChart('bodyFatMuscleChart');
+            const ctx2 = document.getElementById('bodyFatMuscleChart').getContext('2d');
+            charts['bodyFatMuscleChart'] = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: '% ไขมัน',
+                            data: entries.map(e => e.fat),
+                            borderColor: '#f59e0b',
+                            backgroundColor: '#f59e0b',
+                            yAxisID: 'y',
+                            borderWidth: 2.5,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'มวลกล้ามเนื้อ (kg)',
+                            data: entries.map(e => e.muscle || null),
+                            borderColor: '#3b82f6',
+                            backgroundColor: '#3b82f6',
+                            yAxisID: 'y1',
+                            borderWidth: 2.5,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { font: { family: 'Prompt', size: 11 }, usePointStyle: true, boxWidth: 6 } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 10 } } },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: '% ไขมัน', font: { size: 10, family: 'Prompt' } },
+                            ticks: { font: { size: 10 } }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'กล้ามเนื้อ (kg)', font: { size: 10, family: 'Prompt' } },
+                            ticks: { font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+
+            destroyChart('bodyWaistAgeChart');
+            const ctx3 = document.getElementById('bodyWaistAgeChart').getContext('2d');
+            charts['bodyWaistAgeChart'] = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'รอบเอว (cm)',
+                            data: entries.map(e => e.waist || null),
+                            borderColor: '#8b5cf6',
+                            backgroundColor: '#8b5cf6',
+                            yAxisID: 'y',
+                            borderWidth: 2.5,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'อายุร่างกาย (ปี)',
+                            data: entries.map(e => e.age || null),
+                            borderColor: '#ec4899',
+                            backgroundColor: '#ec4899',
+                            yAxisID: 'y1',
+                            borderWidth: 2.5,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { font: { family: 'Prompt', size: 11 }, usePointStyle: true, boxWidth: 6 } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 10 } } },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'รอบเอว (cm)', font: { size: 10, family: 'Prompt' } },
+                            ticks: { font: { size: 10 } }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'อายุร่างกาย (ปี)', font: { size: 10, family: 'Prompt' } },
+                            ticks: { font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== HOME LOAN LOGIC ====================
+        function renderLoanSection() {
+            const cfg = appData.loanConfig;
+            const payments = [...appData.loanPayments].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            const totalPrincipalPaid = payments.reduce((sum, p) => sum + Number(p.principal), 0);
+            const totalInterestPaid = payments.reduce((sum, p) => sum + Number(p.interest), 0);
+            const totalExtraPaid = payments.reduce((sum, p) => sum + Number(p.extra || 0), 0);
+
+            const remaining = Math.max(0, cfg.initialPrincipal - totalPrincipalPaid);
+            const percentPaid = cfg.initialPrincipal > 0 ? Math.min(100, (totalPrincipalPaid / cfg.initialPrincipal) * 100) : 0;
+            const estimatedSaved = Math.round(totalExtraPaid * (cfg.interestRate / 100) * 12);
+
+            document.getElementById('loan-kpi-remaining').textContent = formatCurrency(remaining);
+            document.getElementById('loan-kpi-rate').textContent = `${cfg.interestRate}%`;
+            document.getElementById('loan-kpi-initial').textContent = formatCurrency(cfg.initialPrincipal);
+            document.getElementById('loan-kpi-progress').style.width = `${percentPaid.toFixed(1)}%`;
+            document.getElementById('loan-kpi-percent-text').textContent = `ผ่อนแล้ว ${percentPaid.toFixed(1)}%`;
+
+            document.getElementById('loan-kpi-total-principal').textContent = formatCurrency(totalPrincipalPaid);
+            document.getElementById('loan-kpi-total-interest').textContent = formatCurrency(totalInterestPaid);
+            document.getElementById('loan-kpi-saved').textContent = formatCurrency(estimatedSaved);
+
+            const listEl = document.getElementById('loan-history-list');
+            if (payments.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ยังไม่มีประวัติการผ่อน กด "+ บันทึกงวด" เพื่อเริ่มต้น</p>`;
+                destroyChart('loanBreakdownChart');
+                destroyChart('loanBurndownChart');
+                return;
+            }
+
+            const reversed = [...payments].reverse();
+            listEl.innerHTML = reversed.map(p => {
+                const total = Number(p.principal) + Number(p.interest);
+                return `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div class="space-y-1 pr-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-slate-700">${formatThaiDate(p.date)}</span>
+                            ${Number(p.extra) > 0 ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">โปะ +${Number(p.extra).toLocaleString()}</span>` : ''}
+                        </div>
+                        <div class="flex flex-wrap gap-x-3 text-xs">
+                            <span class="text-emerald-700">ตัดต้น <strong>฿${Number(p.principal).toLocaleString()}</strong></span>
+                            <span class="text-amber-700">ดอกเบี้ย <strong>฿${Number(p.interest).toLocaleString()}</strong></span>
+                            <span class="text-slate-400">(รวม ฿${total.toLocaleString()})</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="openEditLoanModal(${p.id})" class="p-2 text-slate-400 hover:text-indigo-600 transition" title="แก้ไขงวดนี้">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                        <button type="button" onclick="deleteLoanEntry(${p.id})" class="p-2 text-slate-400 hover:text-rose-500 transition" title="ลบรายการ">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `}).join('');
+
+            renderLoanCharts(payments, cfg);
+        }
+
+        function renderLoanCharts(payments, cfg) {
+            const labels = payments.map(p => formatMonthYear(p.date));
+
+            destroyChart('loanBreakdownChart');
+            const ctx1 = document.getElementById('loanBreakdownChart').getContext('2d');
+            charts['loanBreakdownChart'] = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'ตัดเงินต้น (บาท)',
+                            data: payments.map(p => p.principal),
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'จ่ายดอกเบี้ย (บาท)',
+                            data: payments.map(p => p.interest),
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { font: { family: 'Prompt', size: 11 }, usePointStyle: true, boxWidth: 6 } }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Prompt', size: 10 } } },
+                        y: { stacked: true, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+
+            let actualBal = cfg.initialPrincipal;
+            let standardBal = cfg.initialPrincipal;
+            const actualSeries = [];
+            const standardSeries = [];
+
+            payments.forEach(p => {
+                actualBal = Math.max(0, actualBal - Number(p.principal));
+                actualSeries.push(actualBal);
+
+                const monthlyInterest = standardBal * (cfg.interestRate / 100 / 12);
+                const standardPrincipal = Math.max(0, cfg.regularInstallment - monthlyInterest);
+                standardBal = Math.max(0, standardBal - standardPrincipal);
+                standardSeries.push(Math.round(standardBal));
+            });
+
+            destroyChart('loanBurndownChart');
+            const ctx2 = document.getElementById('loanBurndownChart').getContext('2d');
+            charts['loanBurndownChart'] = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'ยอดหนี้จริง (รวมโปะ)',
+                            data: actualSeries,
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.25
+                        },
+                        {
+                            label: 'แผนปกติ (ไม่โปะ)',
+                            data: standardSeries,
+                            borderColor: '#94a3b8',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 2,
+                            fill: false,
+                            tension: 0.25
+                        }
+                    ]
+                },
+                options: getCommonChartOptions('บาท')
+            });
+        }
+
+        // ==================== WEALTH & ANNUAL EXPENSE LOGIC ====================
+        function renderWealthSection() {
+            const entries = appData.wealthEntries || [];
+            
+            const currentYear = new Date().getFullYear().toString();
+            const yearsSet = new Set([currentYear, '2026', '2025']);
+            entries.forEach(e => {
+                if (e.date) yearsSet.add(e.date.substring(0, 4));
+            });
+            const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
+            if (!sortedYears.includes(selectedWealthYear)) {
+                selectedWealthYear = sortedYears[0];
+            }
+
+            const yearSelect = document.getElementById('wealth-year-select');
+            yearSelect.innerHTML = sortedYears.map(y => 
+                `<option value="${y}" ${y === selectedWealthYear ? 'selected' : ''}>ปี ${y} (${Number(y) + 543})</option>`
+            ).join('');
+
+            const yearEntries = entries
+                .filter(e => e.date && e.date.startsWith(selectedWealthYear))
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const savingsList = yearEntries.filter(e => e.type === 'SAVINGS');
+            const investList = yearEntries.filter(e => e.type === 'INVESTMENT');
+            const expensePaidList = yearEntries.filter(e => e.type === 'EXPENSE' && e.status !== 'PLANNED');
+            const expensePlannedList = yearEntries.filter(e => e.type === 'EXPENSE' && e.status === 'PLANNED');
+
+            const totalSavings = savingsList.reduce((s, e) => s + Number(e.amount), 0);
+            const totalInvest = investList.reduce((s, e) => s + Number(e.amount), 0);
+            const totalExpensePaid = expensePaidList.reduce((s, e) => s + Number(e.amount), 0);
+            const totalExpensePlanned = expensePlannedList.reduce((s, e) => s + Number(e.amount), 0);
+
+            const combinedWealth = totalSavings + totalInvest;
+            const totalFlow = combinedWealth + totalExpensePaid;
+            const wealthRatio = totalFlow > 0 ? Math.round((combinedWealth / totalFlow) * 100) : 0;
+
+            document.getElementById('wealth-kpi-savings').textContent = formatCurrency(totalSavings);
+            document.getElementById('wealth-kpi-savings-count').textContent = `${savingsList.length} รายการ`;
+
+            document.getElementById('wealth-kpi-invest').textContent = formatCurrency(totalInvest);
+            document.getElementById('wealth-kpi-invest-count').textContent = `${investList.length} รายการ`;
+
+            document.getElementById('wealth-kpi-expense').textContent = formatCurrency(totalExpensePaid);
+            document.getElementById('wealth-kpi-expense-planned').textContent = totalExpensePlanned > 0 ? `รอจ่าย ${formatCurrency(totalExpensePlanned)}` : 'ไม่มีงบรอจ่าย';
+
+            document.getElementById('wealth-kpi-combined').textContent = formatCurrency(combinedWealth);
+            document.getElementById('wealth-kpi-ratio').textContent = `สัดส่วนออม/ลงทุน ${wealthRatio}%`;
+
+            const filteredList = currentWealthFilter === 'ALL' 
+                ? yearEntries 
+                : yearEntries.filter(e => e.type === currentWealthFilter);
+
+            const listEl = document.getElementById('wealth-history-list');
+            if (filteredList.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ไม่มีรายการในหมวดหมู่นี้สำหรับปี ${selectedWealthYear}</p>`;
+            } else {
+                listEl.innerHTML = filteredList.map(item => {
+                    let badgeStyle = 'bg-emerald-100 text-emerald-800';
+                    let typeLabel = 'เงินออม';
+                    let amountColor = 'text-emerald-700';
+
+                    if (item.type === 'INVESTMENT') {
+                        badgeStyle = 'bg-sky-100 text-sky-800';
+                        typeLabel = 'เงินลงทุน';
+                        amountColor = 'text-sky-700';
+                    } else if (item.type === 'EXPENSE') {
+                        badgeStyle = 'bg-rose-100 text-rose-800';
+                        typeLabel = 'รายจ่ายประจำปี';
+                        amountColor = 'text-rose-700';
+                    }
+
+                    const isPlanned = item.type === 'EXPENSE' && item.status === 'PLANNED';
+
+                    return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="space-y-1 pr-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${badgeStyle}">${typeLabel}</span>
+                                ${isPlanned ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">ตั้งงบ/รอจ่าย</span>` : ''}
+                                <span class="text-[11px] text-slate-400">${formatThaiDate(item.date)}</span>
+                            </div>
+                            <p class="text-xs font-bold text-slate-800">${item.title}</p>
+                            ${item.note ? `<p class="text-[11px] text-slate-500">${item.note}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="text-sm font-bold ${amountColor}">${formatCurrency(item.amount)}</span>
+                            <button type="button" onclick="openEditWealthModal(${item.id})" class="p-1.5 text-slate-400 hover:text-amber-600 transition" title="แก้ไขรายการ">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            </button>
+                            <button type="button" onclick="deleteWealthEntry(${item.id})" class="p-1.5 text-slate-400 hover:text-rose-500 transition" title="ลบรายการ">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+
+            renderWealthCharts(yearEntries, totalSavings, totalInvest, totalExpensePaid);
+        }
+
+        function renderWealthCharts(yearEntries, totalSavings, totalInvest, totalExpensePaid) {
+            const monthLabels = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const monthlySavings = new Array(12).fill(0);
+            const monthlyInvest = new Array(12).fill(0);
+            const monthlyExpense = new Array(12).fill(0);
+
+            yearEntries.forEach(item => {
+                const mIdx = new Date(item.date).getMonth();
+                if (mIdx >= 0 && mIdx <= 11) {
+                    if (item.type === 'SAVINGS') monthlySavings[mIdx] += Number(item.amount);
+                    else if (item.type === 'INVESTMENT') monthlyInvest[mIdx] += Number(item.amount);
+                    else if (item.type === 'EXPENSE' && item.status !== 'PLANNED') monthlyExpense[mIdx] += Number(item.amount);
+                }
+            });
+
+            destroyChart('wealthMonthlyChart');
+            const ctx1 = document.getElementById('wealthMonthlyChart').getContext('2d');
+            charts['wealthMonthlyChart'] = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: monthLabels,
+                    datasets: [
+                        {
+                            label: 'เงินออม',
+                            data: monthlySavings,
+                            backgroundColor: '#10b981',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'เงินลงทุน',
+                            data: monthlyInvest,
+                            backgroundColor: '#0ea5e9',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'รายจ่ายประจำปี',
+                            data: monthlyExpense,
+                            backgroundColor: '#f43f5e',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { font: { family: 'Prompt', size: 11 }, usePointStyle: true, boxWidth: 6 } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 10 } } },
+                        y: { ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+
+            destroyChart('wealthDonutChart');
+            const ctx2 = document.getElementById('wealthDonutChart').getContext('2d');
+            const hasData = (totalSavings + totalInvest + totalExpensePaid) > 0;
+            charts['wealthDonutChart'] = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['เงินออมสะสม', 'เงินลงทุนสะสม', 'รายจ่ายประจำปี'],
+                    datasets: [{
+                        data: hasData ? [totalSavings, totalInvest, totalExpensePaid] : [1, 1, 1],
+                        backgroundColor: hasData ? ['#10b981', '#0ea5e9', '#f43f5e'] : ['#e2e8f0', '#e2e8f0', '#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { font: { family: 'Prompt', size: 11 }, usePointStyle: true, boxWidth: 8 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function changeWealthYear(year) {
+            selectedWealthYear = year;
+            renderWealthSection();
+        }
+
+        function setWealthFilter(filterType) {
+            currentWealthFilter = filterType;
+            document.querySelectorAll('.w-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-800', 'text-white', 'font-semibold');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'font-medium');
+            });
+            const active = document.getElementById(`w-filter-${filterType}`);
+            active.classList.remove('bg-slate-100', 'text-slate-600', 'font-medium');
+            active.classList.add('bg-slate-800', 'text-white', 'font-semibold');
+            renderWealthSection();
+        }
+
+        // ==================== DASHBOARD RENDERING ====================
+        function renderDashboard() {
+            const entries = [...appData.bodyEntries].sort((a, b) => new Date(a.date) - new Date(b.date));
+            if (entries.length > 0) {
+                const first = entries[0];
+                const latest = entries[entries.length - 1];
+                document.getElementById('dash-weight').textContent = `${latest.weight.toFixed(1)} kg`;
+                
+                const wDiff = latest.weight - first.weight;
+                const wEl = document.getElementById('dash-weight-diff');
+                wEl.textContent = `${wDiff > 0 ? '+' : ''}${wDiff.toFixed(1)} kg จากเริ่มต้น`;
+                wEl.className = `text-[11px] font-medium ${wDiff <= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
+
+                document.getElementById('dash-fat').textContent = `${latest.fat.toFixed(1)}%`;
+                const fDiff = latest.fat - first.fat;
+                const fEl = document.getElementById('dash-fat-diff');
+                fEl.textContent = `${fDiff > 0 ? '+' : ''}${fDiff.toFixed(1)}%`;
+                fEl.className = `text-[11px] font-medium ${fDiff <= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
+
+                document.getElementById('dash-age').textContent = latest.age ? `${latest.age} ปี` : '--';
+                document.getElementById('dash-muscle').textContent = latest.muscle ? `กล้ามเนื้อ ${latest.muscle} kg` : '';
+
+                destroyChart('dashWeightSparkline');
+                const ctx = document.getElementById('dashWeightSparkline').getContext('2d');
+                charts['dashWeightSparkline'] = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: entries.map(e => formatShortDate(e.date)),
+                        datasets: [{
+                            data: entries.map(e => e.weight),
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                            borderWidth: 2.5,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#10b981',
+                            fill: true,
+                            tension: 0.35
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { font: { size: 10, family: 'Prompt' } } },
+                            y: { display: false }
+                        }
+                    }
+                });
+            } else {
+                document.getElementById('dash-weight').textContent = '--';
+                document.getElementById('dash-weight-diff').textContent = 'ยังไม่มีบันทึก';
+                document.getElementById('dash-fat').textContent = '--';
+                document.getElementById('dash-fat-diff').textContent = '';
+                document.getElementById('dash-age').textContent = '--';
+                destroyChart('dashWeightSparkline');
+            }
+
+            const cfg = appData.loanConfig;
+            const totalPrincipalPaid = appData.loanPayments.reduce((sum, p) => sum + Number(p.principal), 0);
+            const totalExtraPaid = appData.loanPayments.reduce((sum, p) => sum + Number(p.extra || 0), 0);
+            const remaining = Math.max(0, cfg.initialPrincipal - totalPrincipalPaid);
+            const percentPaid = cfg.initialPrincipal > 0 ? Math.min(100, (totalPrincipalPaid / cfg.initialPrincipal) * 100) : 0;
+            const estimatedSaved = Math.round(totalExtraPaid * (cfg.interestRate / 100) * 12);
+
+            document.getElementById('dash-loan-remaining').textContent = formatCurrency(remaining);
+            document.getElementById('dash-loan-percent').textContent = `${percentPaid.toFixed(1)}%`;
+            document.getElementById('dash-loan-progress').style.width = `${percentPaid.toFixed(1)}%`;
+            document.getElementById('dash-principal-paid').textContent = formatCurrency(totalPrincipalPaid);
+            document.getElementById('dash-interest-saved').textContent = formatCurrency(estimatedSaved);
+
+            const yearEntries = (appData.wealthEntries || []).filter(e => e.date && e.date.startsWith(selectedWealthYear));
+            const totalSavings = yearEntries.filter(e => e.type === 'SAVINGS').reduce((s, e) => s + Number(e.amount), 0);
+            const totalInvest = yearEntries.filter(e => e.type === 'INVESTMENT').reduce((s, e) => s + Number(e.amount), 0);
+            const totalExpensePaid = yearEntries.filter(e => e.type === 'EXPENSE' && e.status !== 'PLANNED').reduce((s, e) => s + Number(e.amount), 0);
+            const totalExpensePlanned = yearEntries.filter(e => e.type === 'EXPENSE' && e.status === 'PLANNED').reduce((s, e) => s + Number(e.amount), 0);
+
+            document.getElementById('dash-wealth-year').textContent = selectedWealthYear;
+            document.getElementById('dash-wealth-savings').textContent = formatCurrency(totalSavings);
+            document.getElementById('dash-wealth-invest').textContent = formatCurrency(totalInvest);
+            document.getElementById('dash-wealth-expense').textContent = formatCurrency(totalExpensePaid);
+            document.getElementById('dash-wealth-total-save').textContent = formatCurrency(totalSavings + totalInvest);
+            document.getElementById('dash-wealth-planned').textContent = totalExpensePlanned > 0 ? `รอจ่ายตามแผน: ${formatCurrency(totalExpensePlanned)}` : 'จ่ายครบตามแผนแล้ว';
+        }
+
+        // ==================== MODAL & FORM ACTIONS ====================
+        function setBodyTagUI(tagName) {
+            const targetTag = tagName || 'ปกติ';
+            document.querySelectorAll('.tag-pill').forEach(el => {
+                const isMatch = el.textContent.trim() === targetTag;
+                el.classList.remove('bg-emerald-600', 'text-white', 'bg-slate-100', 'text-slate-600');
+                if (isMatch) {
+                    el.classList.add('bg-emerald-600', 'text-white');
+                } else {
+                    el.classList.add('bg-slate-100', 'text-slate-600');
+                }
+            });
+            document.getElementById('b-tag').value = targetTag;
+        }
+
+        function openBodyModal() {
+            document.getElementById('form-body').reset();
+            document.getElementById('b-edit-id').value = '';
+            document.getElementById('modal-body-title').textContent = 'บันทึกข้อมูลร่างกาย';
+            document.getElementById('btn-body-submit').textContent = 'บันทึกข้อมูลสุขภาพ';
+            document.getElementById('b-date').value = new Date().toISOString().split('T')[0];
+            setBodyTagUI('ปกติ');
+            const entries = appData.bodyEntries;
+            if (entries.length > 0) {
+                const last = entries[entries.length - 1];
+                document.getElementById('b-weight').placeholder = `ล่าสุด ${last.weight}`;
+                document.getElementById('b-fat').placeholder = `ล่าสุด ${last.fat}`;
+            }
+            document.getElementById('modal-body').classList.remove('hidden');
+        }
+
+        function openEditBodyModal(id) {
+            const entry = appData.bodyEntries.find(item => item.id === id);
+            if (!entry) return;
+            document.getElementById('b-edit-id').value = entry.id;
+            document.getElementById('modal-body-title').textContent = 'แก้ไขข้อมูลร่างกาย';
+            document.getElementById('btn-body-submit').textContent = 'บันทึกการแก้ไข';
+            document.getElementById('b-date').value = entry.date;
+            document.getElementById('b-weight').value = entry.weight;
+            document.getElementById('b-fat').value = entry.fat;
+            document.getElementById('b-muscle').value = entry.muscle ?? '';
+            document.getElementById('b-age').value = entry.age ?? '';
+            document.getElementById('b-visceral').value = entry.visceral ?? '';
+            document.getElementById('b-waist').value = entry.waist ?? '';
+            setBodyTagUI(entry.tag || 'ปกติ');
+            document.getElementById('modal-body').classList.remove('hidden');
+        }
+
+        function selectTag(btn, tagName) {
+            setBodyTagUI(tagName);
+        }
+
+        function saveBodyEntry(e) {
+            e.preventDefault();
+            const editIdRaw = document.getElementById('b-edit-id').value;
+            const payload = {
+                date: document.getElementById('b-date').value,
+                weight: parseFloat(document.getElementById('b-weight').value),
+                fat: parseFloat(document.getElementById('b-fat').value),
+                muscle: parseFloat(document.getElementById('b-muscle').value) || null,
+                age: parseInt(document.getElementById('b-age').value) || null,
+                visceral: parseFloat(document.getElementById('b-visceral').value) || null,
+                waist: parseFloat(document.getElementById('b-waist').value) || null,
+                tag: document.getElementById('b-tag').value
+            };
+
+            if (editIdRaw) {
+                const editId = Number(editIdRaw);
+                appData.bodyEntries = appData.bodyEntries.map(item => item.id === editId ? { ...item, ...payload } : item);
+                showToast("แก้ไขข้อมูลสุขภาพเรียบร้อยแล้ว");
+            } else {
+                appData.bodyEntries.push({ id: Date.now(), ...payload });
+                showToast("บันทึกข้อมูลสุขภาพเรียบร้อยแล้ว");
+            }
+
+            saveData();
+            closeModal('modal-body');
+            document.getElementById('form-body').reset();
+            renderAll();
+        }
+
+        function deleteBodyEntry(id) {
+            openConfirm("ลบบันทึกสุขภาพ", "ต้องการลบบันทึกรายการนี้ใช่หรือไม่?", () => {
+                appData.bodyEntries = appData.bodyEntries.filter(item => item.id !== id);
+                saveData();
+                renderAll();
+                showToast("ลบรายการเรียบร้อยแล้ว");
+            });
+        }
+
+        function openLoanModal() {
+            document.getElementById('l-edit-id').value = '';
+            document.getElementById('modal-loan-title').textContent = 'บันทึกการจ่ายค่างวดบ้าน';
+            document.getElementById('btn-loan-submit').textContent = 'บันทึกงวดผ่อนบ้าน';
+            document.getElementById('l-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('l-regular').value = appData.loanConfig.regularInstallment;
+            document.getElementById('l-extra').value = 0;
+            autoCalculateLoanSplit();
+            document.getElementById('modal-loan').classList.remove('hidden');
+        }
+
+        function openEditLoanModal(id) {
+            const payment = appData.loanPayments.find(item => item.id === id);
+            if (!payment) return;
+            document.getElementById('l-edit-id').value = payment.id;
+            document.getElementById('modal-loan-title').textContent = 'แก้ไขประวัติค่างวดบ้าน';
+            document.getElementById('btn-loan-submit').textContent = 'บันทึกการแก้ไข';
+            document.getElementById('l-date').value = payment.date;
+            document.getElementById('l-regular').value = payment.regular ?? 0;
+            document.getElementById('l-extra').value = payment.extra ?? 0;
+            document.getElementById('l-principal').value = payment.principal ?? 0;
+            document.getElementById('l-interest').value = payment.interest ?? 0;
+            document.getElementById('modal-loan').classList.remove('hidden');
+        }
+
+        function autoCalculateLoanSplit() {
+            const cfg = appData.loanConfig;
+            const totalPrincipalPaid = appData.loanPayments.reduce((sum, p) => sum + Number(p.principal), 0);
+            const currentRemaining = Math.max(0, cfg.initialPrincipal - totalPrincipalPaid);
+
+            const regular = parseFloat(document.getElementById('l-regular').value) || 0;
+            const extra = parseFloat(document.getElementById('l-extra').value) || 0;
+            const totalPay = regular + extra;
+
+            const estInterest = Math.round(currentRemaining * (cfg.interestRate / 100) * (30 / 365));
+            const estPrincipal = Math.max(0, Math.round(totalPay - estInterest));
+
+            document.getElementById('l-interest').value = estInterest;
+            document.getElementById('l-principal').value = estPrincipal;
+        }
+
+        function saveLoanEntry(e) {
+            e.preventDefault();
+            const editIdRaw = document.getElementById('l-edit-id').value;
+            const payload = {
+                date: document.getElementById('l-date').value,
+                regular: parseFloat(document.getElementById('l-regular').value) || 0,
+                extra: parseFloat(document.getElementById('l-extra').value) || 0,
+                principal: parseFloat(document.getElementById('l-principal').value) || 0,
+                interest: parseFloat(document.getElementById('l-interest').value) || 0
+            };
+
+            if (editIdRaw) {
+                const editId = Number(editIdRaw);
+                appData.loanPayments = appData.loanPayments.map(item => item.id === editId ? { ...item, ...payload } : item);
+                showToast("แก้ไขงวดผ่อนบ้านเรียบร้อยแล้ว");
+            } else {
+                appData.loanPayments.push({ id: Date.now(), ...payload });
+                showToast("บันทึกงวดผ่อนบ้านเรียบร้อยแล้ว");
+            }
+
+            saveData();
+            closeModal('modal-loan');
+            renderAll();
+        }
+
+        function deleteLoanEntry(id) {
+            openConfirm("ลบประวัติค่างวด", "ต้องการลบรายการชำระเงินงวดนี้ใช่หรือไม่?", () => {
+                appData.loanPayments = appData.loanPayments.filter(item => item.id !== id);
+                saveData();
+                renderAll();
+                showToast("ลบรายการเรียบร้อยแล้ว");
+            });
+        }
+
+        function openLoanSetupModal() {
+            document.getElementById('setup-initial').value = appData.loanConfig.initialPrincipal;
+            document.getElementById('setup-rate').value = appData.loanConfig.interestRate;
+            document.getElementById('setup-installment').value = appData.loanConfig.regularInstallment;
+            document.getElementById('modal-loan-setup').classList.remove('hidden');
+        }
+
+        function saveLoanSetup(e) {
+            e.preventDefault();
+            appData.loanConfig.initialPrincipal = parseFloat(document.getElementById('setup-initial').value) || 0;
+            appData.loanConfig.interestRate = parseFloat(document.getElementById('setup-rate').value) || 0;
+            appData.loanConfig.regularInstallment = parseFloat(document.getElementById('setup-installment').value) || 0;
+            saveData();
+            closeModal('modal-loan-setup');
+            renderAll();
+            showToast("อัปเดตข้อมูลสินเชื่อบ้านแล้ว");
+        }
+
+        const WEALTH_SUGGESTIONS = {
+            SAVINGS: ['เงินออมฉุกเฉิน', 'เงินฝากประจำ', 'บัญชีออมท่องเที่ยว', 'เงินออมเป้าหมาย'],
+            INVESTMENT: ['กองทุนรวมดัชนี', 'กองทุนลดหย่อนภาษี', 'หุ้นปันผล', 'ออมทองคำ'],
+            EXPENSE: ['ประกันรถยนต์ + พ.ร.บ.', 'ประกันชีวิต/สุขภาพ', 'ค่าส่วนกลางหมู่บ้าน', 'ภาษีเงินได้ประจำปี', 'ท่องเที่ยวประจำปี']
+        };
+
+        function openWealthModal() {
+            document.getElementById('w-edit-id').value = '';
+            document.getElementById('modal-wealth-title').textContent = 'บันทึกรายการออม / ลงทุน / รายจ่ายปี';
+            document.getElementById('btn-wealth-submit').textContent = 'บันทึกรายการ';
+            document.getElementById('w-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('w-amount').value = '';
+            document.getElementById('w-title').value = '';
+            document.getElementById('w-note').value = '';
+            selectWealthType('SAVINGS');
+            selectWealthStatus('PAID');
+            document.getElementById('modal-wealth').classList.remove('hidden');
+        }
+
+        function openEditWealthModal(id) {
+            const item = (appData.wealthEntries || []).find(w => w.id === id);
+            if (!item) return;
+            document.getElementById('w-edit-id').value = item.id;
+            document.getElementById('modal-wealth-title').textContent = 'แก้ไขรายการ';
+            document.getElementById('btn-wealth-submit').textContent = 'บันทึกการแก้ไข';
+            document.getElementById('w-date').value = item.date;
+            document.getElementById('w-amount').value = item.amount;
+            document.getElementById('w-title').value = item.title;
+            document.getElementById('w-note').value = item.note || '';
+            selectWealthType(item.type || 'SAVINGS');
+            selectWealthStatus(item.status || 'PAID');
+            document.getElementById('modal-wealth').classList.remove('hidden');
+        }
+
+        function selectWealthType(type) {
+            document.getElementById('w-type').value = type;
+            
+            ['SAVINGS', 'INVESTMENT', 'EXPENSE'].forEach(t => {
+                const btn = document.getElementById(`wtype-${t}`);
+                btn.className = 'wtype-btn py-2.5 px-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 transition';
+            });
+
+            const activeBtn = document.getElementById(`wtype-${type}`);
+            if (type === 'SAVINGS') {
+                activeBtn.className = 'wtype-btn py-2.5 px-2 rounded-xl text-xs font-semibold border-2 border-emerald-500 bg-emerald-50 text-emerald-800 transition';
+            } else if (type === 'INVESTMENT') {
+                activeBtn.className = 'wtype-btn py-2.5 px-2 rounded-xl text-xs font-semibold border-2 border-sky-500 bg-sky-50 text-sky-800 transition';
+            } else {
+                activeBtn.className = 'wtype-btn py-2.5 px-2 rounded-xl text-xs font-semibold border-2 border-rose-500 bg-rose-50 text-rose-800 transition';
+            }
+
+            const statusGroup = document.getElementById('w-status-group');
+            if (type === 'EXPENSE') {
+                statusGroup.classList.remove('hidden');
+            } else {
+                statusGroup.classList.add('hidden');
+                document.getElementById('w-status').value = 'PAID';
+            }
+
+            const suggContainer = document.getElementById('w-suggestions');
+            suggContainer.innerHTML = WEALTH_SUGGESTIONS[type].map(label => `
+                <button type="button" onclick="document.getElementById('w-title').value='${label}'" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                    + ${label}
+                </button>
+            `).join('');
+        }
+
+        function selectWealthStatus(status) {
+            document.getElementById('w-status').value = status;
+            const paidBtn = document.getElementById('wstatus-PAID');
+            const plannedBtn = document.getElementById('wstatus-PLANNED');
+            if (status === 'PAID') {
+                paidBtn.className = 'wstatus-btn py-2 px-3 rounded-xl text-xs font-semibold bg-rose-600 text-white';
+                plannedBtn.className = 'wstatus-btn py-2 px-3 rounded-xl text-xs font-medium bg-slate-100 text-slate-600';
+            } else {
+                plannedBtn.className = 'wstatus-btn py-2 px-3 rounded-xl text-xs font-semibold bg-amber-500 text-white';
+                paidBtn.className = 'wstatus-btn py-2 px-3 rounded-xl text-xs font-medium bg-slate-100 text-slate-600';
+            }
+        }
+
+        function saveWealthEntry(e) {
+            e.preventDefault();
+            const editIdRaw = document.getElementById('w-edit-id').value;
+            const payload = {
+                type: document.getElementById('w-type').value,
+                date: document.getElementById('w-date').value,
+                amount: parseFloat(document.getElementById('w-amount').value) || 0,
+                title: document.getElementById('w-title').value.trim(),
+                status: document.getElementById('w-status').value,
+                note: document.getElementById('w-note').value.trim()
+            };
+
+            if (!appData.wealthEntries) appData.wealthEntries = [];
+            if (editIdRaw) {
+                const editId = Number(editIdRaw);
+                appData.wealthEntries = appData.wealthEntries.map(item => item.id === editId ? { ...item, ...payload } : item);
+                showToast("แก้ไขรายการเรียบร้อยแล้ว");
+            } else {
+                appData.wealthEntries.push({ id: Date.now(), ...payload });
+                showToast("บันทึกรายการเรียบร้อยแล้ว");
+            }
+
+            selectedWealthYear = payload.date.substring(0, 4);
+            saveData();
+            closeModal('modal-wealth');
+            renderAll();
+        }
+
+        function deleteWealthEntry(id) {
+            openConfirm("ลบรายการ", "ต้องการลบบันทึกรายการนี้ใช่หรือไม่?", () => {
+                appData.wealthEntries = appData.wealthEntries.filter(item => item.id !== id);
+                saveData();
+                renderAll();
+                showToast("ลบรายการเรียบร้อยแล้ว");
+            });
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ==================== DATA MANAGEMENT (CLEAR / EXPORT / IMPORT) ====================
+        function clearAllDataPrompt() {
+            openConfirm(
+                "ล้างข้อมูลตัวอย่างทั้งหมด",
+                "ข้อมูลตัวอย่างทั้งหมดจะถูกลบออกเพื่อให้คุณเริ่มบันทึกข้อมูลจริงของคุณเอง (ควรตั้งค่าวงเงินกู้บ้านในแท็บผ่อนบ้านหลังล้างข้อมูล)",
+                () => {
+                    appData = {
+                        isSample: false,
+                        profile: appData.profile || { ...DEFAULT_DATA.profile },
+                        bodyEntries: [],
+                        loanConfig: {
+                            initialPrincipal: 3000000,
+                            interestRate: 3.5,
+                            regularInstallment: 15000
+                        },
+                        loanPayments: [],
+                        wealthEntries: []
+                    };
+                    saveData();
+                    renderAll();
+                    showToast("ล้างข้อมูลเรียบร้อย พร้อมเริ่มต้นบันทึกใหม่!");
+                }
+            );
+        }
+
+        function restoreSampleData() {
+            openConfirm(
+                "โหลดข้อมูลตัวอย่าง",
+                "ข้อมูลปัจจุบันจะถูกแทนที่ด้วยข้อมูลตัวอย่างเพื่อดูรูปแบบกราฟ",
+                () => {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    saveData();
+                    renderAll();
+                    showToast("โหลดข้อมูลตัวอย่างเรียบร้อยแล้ว");
+                }
+            );
+        }
+
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `goal-tracker-backup-${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+            showToast("ดาวน์โหลดไฟล์สำรอง JSON แล้ว");
+        }
+
+        function exportCSV() {
+            let csv = "\uFEFF";
+            csv += "=== บันทึกสุขภาพและสัดส่วน ===\n";
+            csv += "วันที่,น้ำหนัก(kg),ไขมัน(%),มวลกล้ามเนื้อ(kg),อายุร่างกาย(ปี),ไขมันช่องท้อง,รอบเอว(cm),ป้ายกำกับ\n";
+            appData.bodyEntries.forEach(b => {
+                csv += `${b.date},${b.weight},${b.fat},${b.muscle || ''},${b.age || ''},${b.visceral || ''},${b.waist || ''},${b.tag || ''}\n`;
+            });
+
+            csv += "\n=== ประวัติการผ่อนบ้าน ===\n";
+            csv += "วันที่,ค่างวดปกติ,ยอดโปะเพิ่ม,ตัดเงินต้น,จ่ายดอกเบี้ย\n";
+            appData.loanPayments.forEach(l => {
+                csv += `${l.date},${l.regular},${l.extra},${l.principal},${l.interest}\n`;
+            });
+
+            csv += "\n=== บันทึกการออม ลงทุน และรายจ่ายประจำปี ===\n";
+            csv += "วันที่,ประเภทบัญชี,ชื่อรายการ,จำนวนเงิน(บาท),สถานะ,หมายเหตุ\n";
+            (appData.wealthEntries || []).forEach(w => {
+                const typeText = w.type === 'SAVINGS' ? 'เงินออม' : (w.type === 'INVESTMENT' ? 'เงินลงทุน' : 'รายจ่ายประจำปี');
+                const statusText = w.status === 'PLANNED' ? 'ตั้งงบ/รอจ่าย' : 'จ่ายแล้ว';
+                csv += `${w.date},${typeText},"${w.title}",${w.amount},${statusText},"${w.note || ''}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `goal-tracker-report-${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast("ส่งออกไฟล์ Excel (CSV) เรียบร้อย");
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.bodyEntries && imported.loanConfig && imported.loanPayments) {
+                        if (!imported.wealthEntries) imported.wealthEntries = [];
+                        appData = imported;
+                        saveData();
+                        renderAll();
+                        showToast("กู้คืนข้อมูลสำเร็จเรียบร้อย!");
+                    } else {
+                        showToast("รูปแบบไฟล์ไม่ถูกต้อง");
+                    }
+                } catch (err) {
+                    showToast("เกิดข้อผิดพลาดในการอ่านไฟล์");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== HELPERS ====================
+        function destroyChart(id) {
+            if (charts[id]) {
+                charts[id].destroy();
+                delete charts[id];
+            }
+        }
+
+        function getCommonChartOptions(unit) {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { font: { family: 'Prompt', size: 11 }, usePointStyle: true, boxWidth: 6 } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 10 } } },
+                    y: { ticks: { font: { size: 10 } } }
+                }
+            };
+        }
+
+        function formatCurrency(num) {
+            return '฿' + Math.round(num).toLocaleString('th-TH');
+        }
+
+        function formatThaiDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+        }
+
+        function formatShortDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+        }
+
+        function formatMonthYear(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('th-TH', { month: 'short', year: '2-digit' });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2600);
+        }
+
+        function openConfirm(title, msg, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.onclick = () => {
+                closeConfirm();
+                onConfirm();
+            };
+            document.getElementById('confirm-dialog').classList.remove('hidden');
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirm-dialog').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
